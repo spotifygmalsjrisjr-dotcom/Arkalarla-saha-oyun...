@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PLS 2026 Online</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#090b20,#13205a,#063b45);color:#fff;font-family:Arial,sans-serif;padding:12px}.wrap{max-width:820px;margin:auto}.box{background:#11162bed;border:1px solid #ffffff22;border-radius:20px;padding:16px;margin:10px 0}button,select,input{font:inherit}button{border:0;border-radius:13px;padding:12px 16px;background:linear-gradient(90deg,#ff00a8,#00a9ff);color:#fff;font-weight:800}button:disabled{opacity:.45}input,select{background:#080b18;color:#fff;border:1px solid #ffffff2b;border-radius:12px;padding:12px}.row{display:flex;gap:8px;flex-wrap:wrap}.hidden{display:none}.muted,.small{opacity:.72}.cardarea{display:flex;justify-content:center;min-height:270px;align-items:center}.card{width:min(330px,90vw);min-height:240px;border-radius:24px;padding:22px;text-align:center;background:linear-gradient(145deg,#18c797,#22ddd0,#6e5cff);box-shadow:0 0 35px #00eaff55;display:flex;flex-direction:column;justify-content:center}.reveal{animation:rev .65s ease}@keyframes rev{from{transform:rotateY(90deg) scale(.8);opacity:0}to{transform:none;opacity:1}}.ovr{font-size:58px;font-weight:900}.name{font-size:26px;font-weight:900;margin:7px 0}.badge{font-size:13px;letter-spacing:2px}.players{max-height:350px;overflow:auto}.player{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ffffff0a;border-radius:12px;padding:9px;margin:6px 0}.squad{max-height:470px;overflow:auto}.slot{display:flex;align-items:center;gap:8px;margin:7px 0}.slot b{width:72px}.slot select{flex:1}.ovrbox{font-size:28px;font-weight:900;text-align:center;margin:12px 0;padding:14px;border-radius:16px;background:#ffffff0c}.matchlog{height:210px;overflow:auto;background:#050713;border-radius:12px;padding:12px;line-height:1.6}.score{text-align:center;font-size:40px;font-weight:900}.scoreboard{position:fixed;left:10px;top:10px;z-index:20;background:#080b18ee;border:1px solid #ffffff33;border-radius:12px;padding:8px 12px;font-weight:900;font-size:14px}.blue{color:#4db8ff}.red{color:#ff4d5d}.notice{padding:10px;background:#ffffff0b;border-radius:12px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="box">
+<h1>🌐 PLS 2026 ONLINE</h1>
+<div id="login" class="row"><input id="name" maxlength="18" placeholder="İsmini yaz"><button id="join">ONLINE'A GİR</button></div>
+<div id="app" class="hidden">
+<div class="notice">👤 <b id="me"></b> · <span id="conn">Bağlanıyor...</span> · 🎴 Online kart hakkı: <b id="rights">20</b>/20</div>
+
+<div class="cardarea"><div id="card" class="card"><div class="badge">KART</div><div class="ovr">?</div><div class="name">Kart Aç'a bas</div><div class="small">Çıkan oyuncu burada net şekilde gösterilecek.</div></div></div>
+<div class="row"><button id="open">🎴 KART AÇ</button><button id="squadBtn">⚽ KADRO AYARLA</button><button id="exit">ÇIKIŞ</button></div>
+<div id="notice" class="notice hidden"></div>
+
+<div id="collectionBox" class="box hidden"><h2>🎴 ÇIKAN 20 OYUNCU</h2><div id="collection" class="players"></div></div>
+
+<div id="squadBox" class="box hidden">
+<h2>⚽ KADRO AYARLA</h2>
+<div class="row"><label>Formasyon:
+<select id="formation">
+<option>4-4-2</option><option>4-3-3</option><option>4-2-3-1</option><option>4-1-2-1-2</option><option>3-5-2</option><option>3-4-3</option><option>5-3-2</option><option>5-4-1</option><option>4-5-1</option>
+</select></label></div>
+<div id="overall" class="ovrbox">Takım Overall: —</div>
+<div id="slots" class="squad"></div>
+</div>
+
+<div class="box"><h2>👥 ONLINE OYUNCULAR</h2><div id="online" class="players"></div></div>
+<div id="topScore" class="scoreboard hidden">🔵 <span id="blueName">Mavi</span> <b id="blueScore">0</b> — <b id="redScore">0</b> <span id="redName">Kırmızı</span> 🔴</div>
+<div id="matchBox" class="box hidden">
+<h2>🏟️ CANLI MAÇ</h2>
+<div id="matchTitle"></div>
+<div id="score" class="score">0 - 0</div>
+<div style="position:relative;max-width:700px;margin:auto">
+<svg id="pitch" viewBox="0 0 700 430" width="100%" style="background:#16733f;border-radius:18px;border:3px solid #fff">
+<rect x="12" y="12" width="676" height="406" fill="none" stroke="#fff" stroke-width="3"/>
+<line x1="350" y1="12" x2="350" y2="418" stroke="#fff" stroke-width="3"/>
+<circle cx="350" cy="215" r="55" fill="none" stroke="#fff" stroke-width="3"/>
+<rect x="12" y="135" width="90" height="160" fill="none" stroke="#fff" stroke-width="3"/>
+<rect x="598" y="135" width="90" height="160" fill="none" stroke="#fff" stroke-width="3"/>
+<g id="dots"></g>
+</svg>
+</div>
+<div id="clock" class="small" style="text-align:center;margin:7px">00:00 / 00:30</div>
+<div id="log" class="matchlog"></div>
+</div>
+</div>
+</div>
+</div>
+<script>
+let ws,myName="",rights=20,collection=[],formation="4-4-2",busy=false;
+const $=x=>document.getElementById(x);
+const formations={
+"4-4-2":["GK","RB","CB","CB","LB","RM","CM","CM","LM","ST","ST"],
+"4-3-3":["GK","RB","CB","CB","LB","CM","CM","CM","RW","ST","LW"],
+"4-2-3-1":["GK","RB","CB","CB","LB","CDM","CDM","CAM","RW","LW","ST"],
+"4-1-2-1-2":["GK","RB","CB","CB","LB","CDM","RM","LM","CAM","ST","ST"],
+"3-5-2":["GK","CB","CB","CB","RM","CM","CDM","CM","LM","ST","ST"],
+"3-4-3":["GK","CB","CB","CB","RM","CM","CM","LM","RW","ST","LW"],
+"5-3-2":["GK","RWB","CB","CB","CB","LWB","CM","CM","CM","ST","ST"],
+"5-4-1":["GK","RWB","CB","CB","CB","LWB","RM","CM","CM","LM","ST"],
+"4-5-1":["GK","RB","CB","CB","LB","RM","CM","CAM","CM","LM","ST"]
+};
+$("join").onclick=()=>{
+ myName=$("name").value.trim();if(!myName)return;
+ $("login").classList.add("hidden");$("app").classList.remove("hidden");$("me").textContent=myName;
+ function connect(){
+ const proto=location.protocol==="https:"?"wss":"ws";
+ ws=new WebSocket(proto+"://"+location.host);
+ ws.onopen=()=>{
+   $("conn").textContent="🟢 Bağlı";
+   $("open").disabled=rights<=0;
+   ws.send(JSON.stringify({type:"join",name:myName}));
+ };
+ ws.onclose=()=>{
+   $("conn").textContent="🟠 Yeniden bağlanıyor...";
+   $("open").disabled=true;
+   setTimeout(()=>{ if(myName) connect(); },1500);
+ };
+ ws.onerror=()=>{};
+ ws.onmessage=e=>handle(JSON.parse(e.data));
+}
+connect();
+};
+function handle(m){
+ if(m.type==="players")renderOnline(m.players);
+ if(m.type==="rights"){rights=m.rights;$("rights").textContent=rights}
+ if(m.type==="collection"){collection=m.collection;renderCollection(); if(collection.length>=20){$("collectionBox").classList.remove("hidden");$("squadBox").classList.remove("hidden");renderSquad();}}
+ if(m.type==="card_result"){showCard(m.card)}
+ if(m.type==="notice"){show(m.text)}
+ if(m.type==="match_request"){const ok=confirm(m.from+" sana maç isteği gönderdi. Kabul et?");ws.send(JSON.stringify({type:ok?"match_accept":"match_decline",requestId:m.requestId}))}
+ if(m.type==="match_result")simulateMatch(m);
+}
+function show(t){$("notice").textContent=t;$("notice").classList.remove("hidden")}
+function renderOnline(list){
+ $("online").innerHTML="";
+ list.filter(x=>x.name!==myName).forEach(x=>{
+  const d=document.createElement("div");d.className="player";d.innerHTML="<b>👤 "+esc(x.name)+"</b>";
+  const b=document.createElement("button");b.textContent="⚽ MAÇ İSTEĞİ";b.onclick=()=>{b.disabled=true;ws.send(JSON.stringify({type:"match_request",to:x.id}))};
+  d.appendChild(b);$("online").appendChild(d);
+ });
+ if(!$("online").children.length)$("online").innerHTML='<div class="small">Şu anda başka oyuncu yok.</div>';
+}
+function renderCollection(){
+ $("collection").innerHTML="";
+ collection.forEach((p,i)=>{const d=document.createElement("div");d.className="player";d.innerHTML=`<span><b>${i+1}. ${esc(p.name)}</b> · ${p.ovr} OVR</span><span class="small">${p.rarity}</span>`;$("collection").appendChild(d)});
+}
+function showCard(c){
+ $("card").className="card reveal";$("card").innerHTML=`<div class="badge">${esc(c.rarity)}</div><div class="ovr">${c.ovr}</div><div class="name">${esc(c.name)}</div><div class="small">Kart koleksiyonuna eklendi ✓</div>`;
+}
+$("open").onclick=()=>{if(busy||rights<=0)return;busy=true;$("open").disabled=true;ws.send(JSON.stringify({type:"pack_open"}));setTimeout(()=>{busy=false;$("open").disabled=rights<=0},700)};
+$("squadBtn").onclick=()=>{$("squadBox").classList.toggle("hidden");renderSquad()};
+$("formation").onchange=e=>{formation=e.target.value;renderSquad()};
+function renderSquad(){
+ const slots=formations[formation], old=[...document.querySelectorAll(".slot select")].map(x=>x.value);
+ $("slots").innerHTML="";
+ slots.forEach((pos,i)=>{
+  const d=document.createElement("div");d.className="slot";const b=document.createElement("b");b.textContent=pos;
+  const s=document.createElement("select");s.dataset.pos=pos;
+  s.innerHTML='<option value="">Boş</option>'+collection.map((p,j)=>`<option value="${j}">${esc(p.name)} — ${p.ovr}</option>`).join("");
+  if(old[i]!==undefined&&old[i]!=="")s.value=old[i];s.onchange=calcOverall;d.append(b,s);$("slots").appendChild(d);
+ });calcOverall();
+}
+function calcOverall(){
+ const vals=[...document.querySelectorAll(".slot select")].map(s=>s.value).filter(v=>v!=="").map(Number);
+ const nums=vals.map(i=>collection[i]?.ovr).filter(Boolean);
+ const avg=nums.length?Math.round(nums.reduce((a,b)=>a+b,0)/nums.length):0;
+ $("overall").textContent=nums.length?`Takım Overall: ${avg} · ${nums.length}/11 oyuncu`:"Takım Overall: —";
+}
+function simulateMatch(m){
+ $("matchBox").classList.remove("hidden");
+ $("matchTitle").textContent=`🔵 ${m.blueName||m.a} vs ${m.redName||m.b} 🔴`;
+ $("score").textContent="0 - 0";
+ $("log").innerHTML="";
+ let elapsed=0, finalA=0, finalB=0;
+ const dots=$("dots"), clock=$("clock");
+ $("topScore").classList.remove("hidden");
+ $("blueName").textContent=m.blueName||m.a;
+ $("redName").textContent=m.redName||m.b;
+ $("blueScore").textContent="0"; $("redScore").textContent="0";
+ function draw(){
+   dots.innerHTML="";
+   for(let i=0;i<22;i++){
+     const team=i<11?0:1;
+     const x=team===0?45+Math.random()*290:365+Math.random()*290;
+     const y=35+Math.random()*360;
+     const c=document.createElementNS("http://www.w3.org/2000/svg","circle");
+     c.setAttribute("cx",x);c.setAttribute("cy",y);c.setAttribute("r",team===0?7:7);
+     c.setAttribute("fill",team===0?"#2498ff":"#ff3f52");
+     c.setAttribute("stroke","#111");c.setAttribute("stroke-width","2");
+     dots.appendChild(c);
+   }
+ }
+ draw();
+ const movement=setInterval(draw,700);
+ const timer=setInterval(()=>{
+   elapsed++;
+   clock.textContent=`00:${String(elapsed).padStart(2,"0")} / 00:30`;
+   if(elapsed%3===0){
+     const events=["Top orta sahada.","Hızlı hücum gelişiyor!","Paslaşma devam ediyor.","Şut pozisyonu!","Kaleci kurtardı!","Savunma araya girdi.","Kanattan atak.","Korner!"];
+     $("log").innerHTML+=`<div>${events[Math.floor(Math.random()*events.length)]}</div>`;
+     $("log").scrollTop=99999;
+   }
+   if(elapsed>=30){
+     clearInterval(timer);clearInterval(movement);
+     finalA=m.scoreA;finalB=m.scoreB;
+     $("score").textContent=`${finalA} - ${finalB}`;
+     $("blueScore").textContent=finalA; $("redScore").textContent=finalB;
+     $("log").innerHTML+=`<div><b>🏁 MAÇ BİTTİ: ${m.blueName||m.a} ${finalA} - ${finalB} ${m.redName||m.b}</b></div>`;
+   }
+ },1000);
+}
+$("exit").onclick=()=>location.reload();
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
+</script>
+</body>
+</html>
